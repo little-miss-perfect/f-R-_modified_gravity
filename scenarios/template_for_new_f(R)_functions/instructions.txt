@@ -1,0 +1,171 @@
+HOW TO ADD A NEW f(R) SCENARIO
+
+
+1. COPY THE TEMPLATE DIRECTORY
+
+Copy this directory and rename the copy according to the new f(R) model.
+
+The resulting directory should normally contain:
+
+    __init__.py
+    variables.py
+    f_functions.py
+
+The original FORTRAN implementation of this project stored initial
+conditions and model parameters in external .dat files. The existing
+Python scenarios retain that organization.
+
+For a new scenario written directly in Python, however, it is usually
+simpler to define the required initial conditions and parameters directly
+inside variables.py. Therefore, new .dat files are not required when
+using this template.
+
+External data files may still be used if there is a particular reason
+to keep numerical parameters separate from the Python source code.
+
+
+2. DEFINE THE VARIABLES FOR THE NEW SCENARIO
+
+Edit variables.py.
+
+The current scenario loader expects the following names to be defined:
+
+    r0
+    R0
+    mHS
+    rho
+    xrho
+    T
+
+The initial-condition array r0 must contain seven values in this order:
+
+    r0 = [n0, m0, R0, DR0, P0, Ms0, Mb0]
+
+corresponding to:
+
+    n0   = initial value of n
+    m0   = initial value of m
+    R0   = initial Ricci scalar
+    DR0  = initial derivative of the Ricci scalar
+    P0   = initial pressure
+    Ms0  = initial scalar mass
+    Mb0  = initial baryonic mass
+
+Additional parameters may be defined in variables.py whenever they are
+required by the particular f(R) model.
+
+Examples of model-specific parameters used by existing scenarios include:
+
+    R_star
+    alpha_mir
+    lambda_staro
+    beta
+    c1
+    c2
+
+Do not define these merely because they appear in another scenario.
+Only define the quantities actually required by the new model.
+
+
+3. DEFINE THE f(R) FUNCTIONS
+
+Edit f_functions.py and define:
+
+    f(R)
+    f1(R)
+    f2(R)
+    f3(R)
+    f32(R)
+
+where:
+
+    f1(R) = first derivative of f with respect to R
+    f2(R) = second derivative of f with respect to R
+    f3(R) = third derivative of f with respect to R
+
+and:
+
+    f32(R) = f3(R) / f2(R)
+
+The file may import all model-specific variables from variables.py with:
+
+    from .variables import *
+
+
+4. ADD THE NEW SCENARIO TO THE SCENARIO LOADER
+
+Open:
+
+    shared/scenario_data.py
+
+and add the new scenario to the scenarios_map dictionary.
+
+For example:
+
+    scenarios_map = {
+        "Hu_Sawicki":   "scenarios.Hu_Sawicki.f_functions",
+        "alpha_L_L_M":  "scenarios.alpha_L_L_M.f_functions",
+        "lambda_L_L_M": "scenarios.lambda_L_L_M.f_functions",
+        "new_model":     "scenarios.new_model.f_functions",
+    }
+
+
+5. ADD THE NEW SCENARIO TO THE USER SELECTION
+
+Open:
+
+    main.py
+
+and add the new scenario name to the valid list.
+
+For example:
+
+    valid = [
+        "Hu_Sawicki",
+        "alpha_L_L_M",
+        "lambda_L_L_M",
+        "new_model"
+    ]
+
+
+6. CHECK THE ALLOWED DOMAIN OF R
+
+Determine whether the new f(R) model imposes restrictions on the
+values of R that may be used.
+
+If necessary, modify the search interval in main.py so that the program
+does not evaluate the model outside its mathematical domain.
+
+For example, the alpha_L_L_M scenario contains a logarithm and requires:
+
+    R > -R_star
+
+so main.py includes a special restriction for that model.
+
+
+7. TEST THE NEW SCENARIO
+
+Before committing the new scenario to the repository:
+
+    - run main.py;
+    - select the new scenario;
+    - verify that the potential can be evaluated;
+    - verify that the minimum/root-finding procedure works;
+    - verify that the initial R0 refinement works;
+    - verify that the differential equation can be integrated;
+    - inspect the resulting plots and numerical output.
+
+The template only defines the interface expected by the rest of the
+program. The physical meaning and mathematical correctness of the
+model-specific expressions must be checked for each new f(R) model.
+
+
+NOTE ABOUT mHS
+
+The current scenario loader expects every scenario to expose a variable
+named mHS.
+
+This name originates in the Hu-Sawicki model and may not have a physical
+meaning for every other f(R) model. It is nevertheless currently part
+of the common scenario interface and must therefore be defined in
+variables.py until the loader is refactored.
